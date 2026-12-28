@@ -40,6 +40,11 @@ fieldset option{background:#172025;color:#f2f4f1}
 #menu h1{font-size:clamp(34px,min(5.5vw,10vh),76px)}#menu p{font-size:13px;line-height:1.45}
 #menu fieldset{max-width:none;gap:6px}#menu fieldset select{padding-top:6px;padding-bottom:6px}
 #menu #go{align-self:stretch}
+#modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#modes label{position:relative;cursor:pointer}#modes input{position:absolute;opacity:0}
+#modes span{display:block;height:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #ffffff24;border-radius:8px;background:#1b252bcc;color:#aab5b2;font-size:12px}
+#modes b{display:block;font-size:14px;color:#f2f4f1}
+#modes input:checked+span{border-color:#d99a3d;background:#d99a3d33}#modes input:focus-visible+span{box-shadow:0 0 0 3px #d99a3d88}
 </style>
 </head>
 <body>
@@ -47,8 +52,9 @@ fieldset option{background:#172025;color:#f2f4f1}
 <canvas id="c"></canvas><div id="scope"></div><canvas id="h" width="1280" height="720"></canvas>
 <div id="menu">
 <div class="col"><h1>Coldroom</h1>
+<div id="modes" role="radiogroup" aria-label="Game mode"><label><input type="radio" name="mode" value="bomb" checked><span><b>Bomb Mode</b>Plant or defuse</span></label><label><input type="radio" name="mode" value="elim"><span><b>Elimination Mode</b>Last team standing</span></label></div>
 <p id="msg">Raiders have rigged a depot. Each round, take out all of them or defuse the device before it blows. First to 5 rounds wins.</p>
-<p>WASD to move, mouse to look and aim (headshots do double damage), click to shoot, R to reload. A red-packed raider carries the bomb. If it gets planted, hold E beside it to defuse. Press B in the first 15 seconds of a round to open the buy menu. Keys 1 to 7 switch between guns you own. Esc pauses.</p>
+<p id="how">WASD to move, mouse to look and aim (headshots do double damage), click to shoot, R to reload. A red-packed raider carries the bomb. If it gets planted, hold E beside it to defuse. Press B in the first 15 seconds of a round to open the buy menu. Keys 1 to 7 switch between guns you own. Esc pauses.</p>
 
 <p>Space jumps, C crouches, Shift walks quietly, F displays your gun, V knifes, G throws a grenade.</p>
 <button id="dev">Developer mode</button>
@@ -90,7 +96,8 @@ function bang(i,v){noise(.03,v*.9,2500,0,'highpass');noise([.16,.11,.26,.3,.4,.5
 function clicks(){noise(.04,.3,2500,.05,'highpass');noise(.07,.4,900,.8);noise(.04,.4,3000,1.25,'highpass')}
 function noise(d,v,f,at=0,type='lowpass'){if(!AC)return;const n=AC.sampleRate*d|0,buf=AC.createBuffer(1,n,AC.sampleRate),x=buf.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const src=AC.createBufferSource(),lp=AC.createBiquadFilter(),a=AC.createGain();src.buffer=buf;lp.type=type;lp.frequency.value=f;a.gain.value=v;src.connect(lp).connect(a).connect(AC.out||AC.destination);src.start(AC.currentTime+at)}
 function hurtBot(b,n,head){if(b.hp<=0)return;b.hp-=n;b.flinch=1;b.see=Math.max(b.see,.3);hitT=.18;head?(tone(2100,.25,'sine',.14),noise(.05,.4,3000)):noise(.07,.4,1100);if(head){headT=.9;heads++}if(b.hp<=0){kills++;money+=300;note='Raider down. +$300'}}
-function newMatch(){mates=+document.getElementById('mates').value||0;dev=false;setMap();count=+document.getElementById('num').value;D=[[1,.55,.7],[.6,.8,1],[.3,.95,1.3]][document.getElementById('diff').value];kills=heads=nades=0;menu.className='';menu.querySelector('h1').textContent='Coldroom';money=800;wins=losses=0;owned=[1,0,0,0,0,0,0];wi=0;p={armor:0};newRound()}
+let elim=false;
+function newMatch(){elim=document.querySelector('[name=mode]:checked').value==='elim';mates=+document.getElementById('mates').value||0;dev=false;setMap();count=+document.getElementById('num').value;D=[[1,.55,.7],[.6,.8,1],[.3,.95,1.3]][document.getElementById('diff').value];kills=heads=nades=0;menu.className='';menu.querySelector('h1').textContent='Coldroom';money=800;wins=losses=0;owned=[1,0,0,0,0,0,0];wi=0;p={armor:0};newRound()}
 let roam;
 const dcache={};let dn=0;
 function distances(sx,sy){const key=mapi+":"+sx+","+sy;if(dcache[key])return dcache[key];const d={},q=[[sx,sy]];d[q[0]]=0;for(const[x,y]of q)for(const[a,b]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]])if(!wall(a,b)&&d[[a,b]]===undefined){d[[a,b]]=d[[x,y]]+1;q.push([a,b])}if(++dn>150){for(const k in dcache)delete dcache[k];dn=0}return dcache[key]=d}
@@ -102,14 +109,12 @@ function newRound(){
  bots=[...open].sort((a,b)=>far(a)-far(b)).slice(0,count).map(([x,y])=>({x:x+.5,y:y+.5,hp:100,see:0,route:null,last:null,plant:0}));
  const carrier=bots[Math.random()*bots.length|0];carrier.target=Math.random()*2|0;carrier.squad=true;
  bots.filter(b=>b!==carrier).sort(()=>Math.random()-.5).slice(0,0).forEach(b=>b.squad=true);
- bomb={x:carrier.x,y:carrier.y,state:'carried',target:carrier.target,carrier,site:''};roam={all:open};spec={mode:0,i:0};
+ bomb={x:carrier.x,y:carrier.y,state:'carried',target:carrier.target,carrier,site:''};roam={all:open};spec={mode:0,i:0};if(elim)bomb={x:-99,y:-99,state:'none',target:0,carrier:null,site:''};
  const home=c=>Math.hypot(c[0]+.5-p.x,c[1]+.5-p.y);allies=[...open].sort((a,b)=>home(a)-home(b)).slice(1,mates+1).map(([x,y])=>({x:x+.5,y:y+.5,hp:100,see:0,route:null,ally:true,checked:0,face:0}));
- const picked=[];for(const o of[...bots,...allies]){o.jx=Math.random()*.4-.2;o.jy=Math.random()*.4-.2;if(o===carrier)continue;
-  const c=open.filter(c=>Math.hypot(c[0]+.5-o.x,c[1]+.5-o.y)>Math.min(MAP[0].length,MAP.length)*.5),apart=a=>Math.min(99,...picked.map(q=>Math.hypot(a[0]-q[0],a[1]-q[1])));
-  let best,bd=-1;for(let k=0;k<20;k++){const a=c[Math.random()*c.length|0],d=apart(a)+Math.random()*3;if(d>bd){bd=d;best=a}}
-  picked.push(best);o.leave=best;o.key=String(best);o.route=scatterRoute(o,best);o.rest=Math.random()*2}for(const b of bots)if(!b.squad){const d=distances(b.x|0,b.y|0),list=open.filter(c=>d[c]>=3&&d[c]<=10);b.goal=list[Math.random()*list.length|0]}
+ for(const o of[...bots,...allies]){o.jx=Math.random()*.4-.2;o.jy=Math.random()*.4-.2;o.wt=0;o.rest=Math.random()*1.5}
+ for(const b of bots)if(!b.squad){const d=distances(b.x|0,b.y|0),list=open.filter(c=>d[c]>=3&&d[c]<=10);b.goal=list[Math.random()*list.length|0]}
  rec=ry=bloom=shots=equip=jump=vj=beep=0;nade=null;noise(.07,.25,3000,0,'highpass');noise(.1,.2,1200,.12);t=300;ammo=W.map(w=>w.mag);cool=reload=defuse=hitT=headT=flash=hurt=0;
- note='Stop the raiders planting the bomb';state='play';
+ note=elim?'Take out every raider':'Stop the raiders planting the bomb';state='play';
 }
 function end(win,why){
  if(dev){const o=p,view0=spec;newRound();spec=view0;Object.assign(p,{x:o.x,y:o.y,a:o.a,pitch:o.pitch,fly:o.fly,spec:true});note=why+' New round.';return}
@@ -170,7 +175,7 @@ function update(dt){
  knifeT-=dt;equip-=dt;if(cool<=0){const k=1-Math.exp(-8*dt);p.pitch-=rec*k;p.a-=ry*k;rec-=rec*k;ry-=ry*k;bloom*=1-k;if(rec<.002)shots=0}
  vj-=6*dt;jump=Math.max(0,jump+vj*dt);p.h+=((keys.KeyC?.42:.6)-p.h)*(1-Math.exp(-18*dt));if(p.hp<=0&&!p.spec&&(p.dead=(p.dead||0)+dt)>1.2){p.spec=true;p.fly=3;p.pitch=-.5;jump=vj=0}
  if(dev||p.spec)p.fly=Math.max(.3,Math.min(14,p.fly+((keys.Space?1:0)-(keys.KeyC?1:0))*3*dt));p.eye=dev||p.spec?p.fly:p.h+jump;
- if((keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD)&&!jump&&!keys.KeyC&&!keys.ShiftLeft&&(stepT-=dt)<0){stepT=.34;noise(.07,.18,500)}
+ if((keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD)&&!jump&&!keys.KeyC&&!keys.ShiftLeft&&!dev&&!p.spec&&p.hp>0&&(stepT-=dt)<0){stepT=.34;noise(.07,.18,500)}
  if(nade){nade.t-=dt;const nx=nade.x+nade.dx*dt,ny=nade.y+nade.dy*dt;if(!wall(nx,ny)){nade.x=nx;nade.y=ny}
   if(nade.t<=0){noise(.8,1,700);for(const b of bots){const d=Math.hypot(b.x-nade.x,b.y-nade.y);if(d<2.2&&clear(nade,b))hurtBot(b,140*(1-d/2.6))}nade=null}}
  const f=!!keys.KeyW-!!keys.KeyS,side=!!keys.KeyD-!!keys.KeyA,l=Math.hypot(f,side)||1,cos=Math.cos(p.a),sin=Math.sin(p.a);
@@ -178,15 +183,19 @@ function update(dt){
  if(dev||p.hp<=0){p.x=Math.max(0,Math.min(MAP[0].length,p.x+p.vx*dt*2));p.y=Math.max(0,Math.min(MAP.length,p.y+p.vz*dt*2))}else{const ox=p.x,oy=p.y;move(p,p.vx*dt,p.vz*dt);if(p.x===ox)p.vx=0;if(p.y===oy)p.vz=0}
  if(firing)shoot();
  if(bomb.state==='carried'&&bomb.carrier.hp<=0){bomb.state='dropped';bomb.carrier=null;note='The bomb has been dropped'}
+ for(const o of[...bots,...allies]){o.age=(o.age||0)+dt;if(o.age>=5&&!o.five){o.five=true;o.leaving=inStrip(o);o.path=null}}
  for(const b of bots){if(b.hp<=0)continue;
   let tg=target(b,[...(!dev&&p.hp>0?[p]:[]),...allies],dt);if(tg&&bomb.carrier===b&&Math.hypot(tg.x-b.x,tg.y-b.y)>8)tg=null;
+  if(tg&&bomb.state==='planted'&&Math.hypot(tg.x-b.x,tg.y-b.y)>8)tg=null;
   if(tg){b.plant=0;b.last=[tg.x|0,tg.y|0];fight(b,tg,dt);continue}
   b.see=0;
   if(bomb.state==='dropped'&&Math.hypot(bomb.x-b.x,bomb.y-b.y)<9&&clear(b,bomb)){
-   if(walk(b,[bomb.x|0,bomb.y|0],dt)){bomb.state='carried';bomb.carrier=b;const x=b.x|0,y=b.y|0,near=distances(x,y),far=([u,v])=>near[[u|0,v|0]];b.target=far(SITES[mapi][0])<=far(SITES[mapi][1])?0:1;bomb.target=b.target;b.squad=true;b.last=null;note='A raider picked up the bomb'}}
+   if(walk(b,[bomb.x|0,bomb.y|0],dt)){bomb.state='carried';bomb.carrier=b;b.target=Math.random()*2|0;bomb.target=b.target;b.squad=true;b.last=null;note='A raider picked up the bomb'}}
   else if(bomb.carrier===b){const[u,v]=SITES[mapi][b.target];const there=(b.x|0)===(u|0)&&(b.y|0)===(v|0);if(!there){b.plant=0;walk(b,[u|0,v|0],dt)}else if((b.plant+=dt)>=3){bomb.state='planted';bomb.carrier=null;bomb.x=b.x;bomb.y=b.y;bomb.site='AB'[b.target];t=40;note='The Bomb has been planted';for(const o of bots)o.goal=null;noise(.1,.3,3000,0,'highpass')}}
   
-  else if(b.leave){if(b.rest>0)b.rest-=dt;else if(walk(b,b.leave,dt))b.leave=null}
+  else if(bomb.state==='planted'){
+   if(!b.goal){const d=distances(bomb.x|0,bomb.y|0),near=[];MAP.forEach((r,y)=>[...r].forEach((v,x)=>{const n=d[[x,y]];if(n>=1&&n<=3)near.push([x,y])}));b.goal=near[Math.random()*near.length|0]||[bomb.x|0,bomb.y|0];b.hold=.5+Math.random()*2}
+   if((b.x|0)===b.goal[0]&&(b.y|0)===b.goal[1]){b.st=0;b.sp=null;if((b.hold-=dt)<=0)b.goal=null}else walk(b,b.goal,dt)}
   else wander(b,dt)
  }
  allyAI(dt);if(state!=='play')return;separate(dt);
@@ -196,19 +205,31 @@ function update(dt){
  if(p.hp<=0&&!allies.some(a=>a.hp>0))end(false,'Your team was taken down.');
  else if(defuse>=4)end(true,'Bomb defused.');
  else if(bomb.state!=='planted'&&bots.every(b=>b.hp<=0))end(true,'All raiders are out.');
- else if(t<=0)bomb.state==='planted'?end(false,'The bomb went off.'):end(true,'The raiders ran out of time.');
+ else if(!elim&&t<=0)bomb.state==='planted'?end(false,'The bomb went off.'):end(true,'The raiders ran out of time.');
 }
 function target(b,list,dt){b.look=(b.look||0)-dt;if(b.look>0){const o=b.tg;return o&&o.hp>0&&list.includes(o)?o:undefined}b.look=.1+Math.random()*.05;
  const gap=o=>Math.hypot(o.x-b.x,o.y-b.y);return b.tg=list.filter(o=>o.hp>0).sort((a,c)=>gap(a)-gap(c)).find(o=>clear(b,o))}
 function room(x,y,h,max){let d=.25;for(;d<=max;d+=.25){const u=x+Math.cos(h)*d,v=y+Math.sin(h)*d;if(wall(u-.2,v-.2)||wall(u+.2,v-.2)||wall(u-.2,v+.2)||wall(u+.2,v+.2))break}return d-.25}
-function wander(b,dt){if(b.rest>0){b.rest-=dt;return}if(b.wt<=dt&&b.wt>0&&Math.random()<.35){b.rest=.5+Math.random()*2.5;b.wt=0;return}if(!((b.wt-=dt)>0)||room(b.x,b.y,b.heading,.5)<.25){let best=0,bd=-1;for(let k=0;k<16;k++){const h=Math.random()*6.283,d=room(b.x,b.y,h,2);if(d>bd){bd=d;best=h}if(d>=1)break}b.heading=best;b.wt=.4+Math.random()*1.8}
+const inStrip=o=>mapi===0&&(o.x<5||o.x>=MAP[0].length-5);
+function wander(b,dt){
+ if(b.leaving){if(!inStrip(b))b.leaving=false;else{b.anchor=null;if(!b.path){const far=distances(b.x|0,b.y|0),w=MAP[0].length,left=b.x<w/2,list=[];
+   MAP.forEach((r,y)=>[...r].forEach((v,x)=>{const u=left?x:w-1-x;if(u>=7&&u<=18&&far[[x,y]]<=22)list.push([x,y])}));
+   if(list.length)b.path=route(b,list[Math.random()*list.length|0])}}}
+ if(!b.anchor||Math.hypot(b.x-b.anchor[0],b.y-b.anchor[1])>2.5){b.anchor=[b.x,b.y];b.idle=0}
+ else if((b.idle+=dt)>4){const far=distances(b.x|0,b.y|0),list=[];MAP.forEach((r,y)=>[...r].forEach((v,x)=>{const n=far[[x,y]];if(n>=5&&n<=12)list.push([x,y])}));
+  if(list.length){b.path=route(b,list[Math.random()*list.length|0]);b.rest=0;b.wt=0}b.idle=0}
+ if(b.path){const c=b.path[0];if(c){const dx=c[0]+.5-b.x,dy=c[1]+.5-b.y,m=Math.hypot(dx,dy);
+   if(m<.3){b.path.shift();return}
+   if(m<1.6){const ox=b.x,oy=b.y,step=Math.min(m,MOVE.max*dt);move(b,dx/m*step,dy/m*step);if(b.x!==ox||b.y!==oy)return}}
+  b.path=null}
+ if(b.rest>0){b.rest-=dt;return}if(b.wt<=dt&&b.wt>0&&Math.random()<.35){b.rest=.5+Math.random()*2.5;b.wt=0;return}if(!((b.wt-=dt)>0)||room(b.x,b.y,b.heading,.5)<.25){let best=0,bd=-1;for(let k=0;k<32;k++){const h=Math.random()*Math.PI*2,d=room(b.x,b.y,h,2);if(d>bd){bd=d;best=h}if(d>=.75)break}b.heading=best;b.wt=.4+Math.random()*1.8}
  const ox=b.x,oy=b.y,step=MOVE.max*dt;move(b,Math.cos(b.heading)*step,Math.sin(b.heading)*step);if(Math.hypot(b.x-ox,b.y-oy)<step*.5)b.wt=0}
 function fight(b,o,dt){const d=Math.hypot(o.x-b.x,o.y-b.y);if(d>8){b.see=0;walk(b,[o.x|0,o.y|0],dt);return}b.see+=dt;b.tx=o.x;b.ty=o.y;
  if(b.see>D[0]){b.see=D[0]*.4;bang(1,.5/(1+Math.hypot(p.x-b.x,p.y-b.y)*.3));b.shot=.07;if(Math.random()<D[1]-d*.07){let n=(9+Math.random()*9)*D[2];
   if(o===p){if(p.armor>0){p.armor=Math.max(0,p.armor-n);n*=.5}hurt=.25}else o.flinch=1;o.hp-=n}}}
 let known=false;
 function allyAI(dt){if(bomb.state!=='planted')known=false;
- const live=allies.filter(a=>a.hp>0),gap=a=>Math.hypot(a.x-bomb.x,a.y-bomb.y),defuser=(dev||p.hp<=0)&&known?[...live].sort((a,b)=>gap(a)-gap(b))[0]:null;
+ const live=allies.filter(a=>a.hp>0),gap=a=>Math.hypot(a.x-bomb.x,a.y-bomb.y),defuser=known?[...live].sort((a,b)=>gap(a)-gap(b))[0]:null;
  for(const a of live){let tg=target(a,bots,dt);if(tg&&bomb.state==='planted'&&Math.hypot(tg.x-a.x,tg.y-a.y)>8)tg=null;if(tg){a.defuse=0;fight(a,tg,dt);continue}
   a.see=0;
   if(bomb.state==='planted'){if(gap(a)<6&&clear(a,bomb))known=true;
@@ -217,7 +238,7 @@ function allyAI(dt){if(bomb.state!=='planted')known=false;
    else if(known){if(!(gap(a)<2&&clear(a,bomb)))walk(a,cell,dt)}
    else{if(a.first===undefined){const d=distances(a.x|0,a.y|0),far=([u,v])=>d[[u|0,v|0]];a.first=far(SITES[mapi][0])<=far(SITES[mapi][1])?0:1}
     const[u,v]=SITES[mapi][(a.first+a.checked)%2];if(walk(a,[u|0,v|0],dt))a.checked++}}
-  else if(a.leave){if(a.rest>0)a.rest-=dt;else if(walk(a,a.leave,dt))a.leave=null}else wander(a,dt)}}
+  else wander(a,dt)}}
 const BODY=.52;
 function separate(dt){const all=[...bots,...allies].filter(o=>o.hp>0);for(const o of all)o.cd-=dt;
  if(p.hp>0&&!dev)all.push(p);const solid=o=>o===p||o===bomb.carrier||o.defuse>0;
@@ -228,12 +249,6 @@ function separate(dt){const all=[...bots,...allies].filter(o=>o.hp>0);for(const 
   let left=BODY-Math.hypot(b.x-a.x,b.y-a.y);if(left>0&&b!==p)move(b,dx*left,dy*left);
   left=BODY-Math.hypot(b.x-a.x,b.y-a.y);if(left>.01&&a!==p)move(a,-dx*left,-dy*left);
   for(const o of[a,b])if(o!==p&&!(o.cd>0)){o.cd=.6;o.wt=0}}}
-function scatterRoute(b,to){const cost={},from={},heap=[[0,to[0],to[1]]],sx=b.x|0,sy=b.y|0;cost[to]=0;
- const push=n=>{let i=heap.push(n)-1;while(i){const u=(i-1)>>1;if(heap[u][0]<=n[0])break;heap[i]=heap[u];i=u}heap[i]=n};
- const pop=()=>{const top=heap[0],n=heap.pop();if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=n[0])break;heap[i]=heap[c];i=c}heap[i]=n}return top};
- while(heap.length){const[d,x,y]=pop();if(x===sx&&y===sy)break;if(d>cost[[x,y]])continue;
-  for(const[u,v]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){if(wall(u,v))continue;const nd=d+1+Math.random()*5;if(!(cost[[u,v]]<=nd)){cost[[u,v]]=nd;from[[u,v]]=[x,y];push([nd,u,v])}}}
- const r=[];for(let c=[sx,sy];c;c=from[c])r.push(c);return r}
 function walk(b,cell,dt){if((b.st=(b.st||0)+dt)>.7){if(b.sp&&Math.hypot(b.x-b.sp[0],b.y-b.sp[1])<.6){b.detour=bomb.carrier===b?0:.8;b.route=null;b.wt=0}b.sp=[b.x,b.y];b.st=0}
  if(b.detour>0){b.detour-=dt;wander(b,dt);return false}
  const key=String(cell);if(!b.route||b.key!==key){b.key=key;b.route=route(b,cell);const n=b.route[1];if(n&&Math.hypot(n[0]+.5-b.x,n[1]+.5-b.y)<1)b.route.shift()}
@@ -413,7 +428,7 @@ function draw(){
  if(zoom||dev||p.spec)gun.visible=false;
  if(p.spec&&spec.mode<2){const list=[...allies,...bots].filter(o=>o.hp>0),w=list[spec.i%list.length];if(w){const fx=Math.sin(w.face),fz=Math.cos(w.face);let back=-.12;if(spec.mode){back=.2;while(back<1.3&&!wall(w.x-fx*(back+.15),w.y-fz*(back+.15)))back+=.1}else w.m.visible=false;
    cam.position.set(w.x-fx*back,spec.mode?1.3:.78,w.y-fz*back);cam.rotation.set(spec.mode?-.3:0,-Math.atan2(fz,fx)-Math.PI/2,0);p.watch=w}}document.getElementById('scope').style.display=zoom?'block':'none';
- const h=bomb.carrier;if(h){const f=h.face||0;bomb.k.position.set(h.x-Math.sin(f)*.31,.56+h.body.position.y,h.y-Math.cos(f)*.31);bomb.k.rotation.set(Math.PI/2,f,0,'YXZ')}else{bomb.k.position.set(bomb.x,0,bomb.y);bomb.k.rotation.set(0,0,0)}
+ bomb.k.visible=!elim;const h=bomb.carrier;if(h){const f=h.face||0;bomb.k.position.set(h.x-Math.sin(f)*.31,.56+h.body.position.y,h.y-Math.cos(f)*.31);bomb.k.rotation.set(Math.PI/2,f,0,'YXZ')}else{bomb.k.position.set(bomb.x,0,bomb.y);bomb.k.rotation.set(0,0,0)}
  view.render(scene,cam);g.setTransform(2,0,0,2,0,0);
  g.clearRect(0,0,640,360);if(state==='menu')return;if(gun.dq){g.fillStyle=`rgba(90,0,0,${gun.dq*.45})`;g.fillRect(0,0,640,360)}
  g.strokeStyle='#fff';g.beginPath();g.moveTo(312,180);g.lineTo(317,180);g.moveTo(323,180);g.lineTo(328,180);g.moveTo(320,172);g.lineTo(320,177);g.moveTo(320,183);g.lineTo(320,188);g.stroke();
@@ -423,10 +438,10 @@ function draw(){
  const P=(x,y,w,h)=>{g.fillStyle='#0e151a99';g.strokeStyle='#ffffff2e';g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,5):g.rect(x,y,w,h);g.fill();g.stroke()},X=(t,x,y,size=14,c='#e6e9e6',al='left')=>{g.font=`600 ${size}px system-ui`;g.fillStyle=c;g.textAlign=al;g.shadowColor='#000c';g.shadowBlur=0;g.shadowOffsetY=2;g.fillText(t,x,y);g.shadowColor='#0000';g.shadowOffsetY=0};
  const u=mapi?2.5:1.75,mw=MAP[0].length*u+12,mh=MAP.length*u+12;P(8,8,mw,mh);if(mapCache.map!==MAP){mapCache.map=MAP;mapCache.width=mw*2;mapCache.height=mh*2;const q=mapCache.getContext('2d');q.fillStyle='#8b9a9f';MAP.forEach((r,y)=>[...r].forEach((v,x)=>{if(v!=='.')q.fillRect((6+x*u)*2,(4+y*u)*2,u*2,u*2)}))}g.drawImage(mapCache,8,8,mw,mh);
  const dot=(x,y,c)=>{g.fillStyle=c;g.beginPath();g.arc(14+x*u,12+y*u,2.3,0,7);g.fill()};
- for(const b of bots)if(b.hp>0&&(dev||p.spec||b.see>0))dot(b.x,b.y,'#ff5045');if(dev||(bomb.state!=='planted'&&(!bomb.carrier||bomb.carrier.see>0)))dot(bomb.x,bomb.y,'#ffb02e');dot(p.x,p.y,'#6fd3ff');for(const a of allies)if(a.hp>0)dot(a.x,a.y,'#3f8cff');
+ for(const b of bots)if(b.hp>0&&(dev||p.spec||b.see>0))dot(b.x,b.y,'#ff5045');if(!elim&&(dev||bomb.state!=='planted'&&(!bomb.carrier||bomb.carrier.see>0)))dot(bomb.x,bomb.y,'#ffb02e');dot(p.x,p.y,'#6fd3ff');for(const a of allies)if(a.hp>0)dot(a.x,a.y,'#3f8cff');
  g.strokeStyle='#6fd3ff';g.beginPath();g.moveTo(14+p.x*u,12+p.y*u);g.lineTo(14+p.x*u+Math.cos(p.a)*8,12+p.y*u+Math.sin(p.a)*8);g.stroke();
  SITES[mapi].forEach(([x,y],i)=>X('AB'[i],14+x*u,16+y*u,11,'#fff','center'));X('$'+money,10,mh+25,15,'#9fd67a');X(`${fps.toFixed(0)} FPS`,mw+16,20,12);
- P(266,6,108,30);X(wins,278,27,17,'#6fd3ff');X(losses,362,27,17,'#ff7a6e','right');X(`${Math.floor(Math.ceil(t)/60)}:${String(Math.ceil(t)%60).padStart(2,'0')}`,320,27,17,t<15||bomb.state==='planted'?'#ff7a6e':'#e6e9e6','center');
+ P(266,6,108,30);X(wins,278,27,17,'#6fd3ff');X(losses,362,27,17,'#ff7a6e','right');X(elim?'∞':`${Math.floor(Math.ceil(t)/60)}:${String(Math.ceil(t)%60).padStart(2,'0')}`,320,27,17,!elim&&t<15||bomb.state==='planted'?'#ff7a6e':'#e6e9e6','center');
  X(`${bots.filter(b=>b.hp>0).length} raiders, ${allies.filter(a=>a.hp>0).length} teammates alive`,320,48,10,'#e6e9e6','center');
  P(8,322,170,30);X('✚ '+Math.max(0,Math.ceil(p.hp)),18,343,18,p.hp<30?'#ff7a6e':'#e6e9e6');X('⛨ '+Math.ceil(p.armor),102,343,18);
  P(470,310,162,42);X(W[wi].n+(nades?'  + grenade':''),622,324,11,'#d99a3d','right');X(reload>0?'Reloading':ammo[wi]+' / '+W[wi].mag,622,345,18,'#e6e9e6','right');
@@ -451,6 +466,8 @@ const devBtn=document.getElementById('dev');
 devBtn.onclick=()=>{devBtn.blur();
  if(dev){dev=false;state='menu';menu.querySelector('h1').textContent='Coldroom';msg.textContent='Developer mode closed.';go.textContent='Start match';devBtn.textContent='Developer mode';return}
  state='menu';go.onclick();dev=true;p.spec=true;spec.mode=2;p.fly=4;p.pitch=-.7;devBtn.textContent='Exit developer mode'};
+const how=document.getElementById('how'),bombText=[msg.textContent,how.textContent];
+for(const r of document.querySelectorAll('[name=mode]'))r.onchange=()=>{const e=r.value==='elim';if(state==='menu'||state==='over')msg.textContent=e?'No bomb and no time limit. Take out every raider to win the round. First to 5 rounds wins.':bombText[0];how.textContent=e?bombText[1].replace(/A red-packed.*to defuse\. /,''):bombText[1]};
 go.onclick=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!AC.out){const out=AC.out=AC.createDynamicsCompressor(),rv=AC.createConvolver(),wet=AC.createGain(),n=AC.sampleRate*.7|0,ir=AC.createBuffer(1,n,AC.sampleRate),x=ir.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**4;rv.buffer=ir;wet.gain.value=.12;out.connect(AC.destination);out.connect(rv).connect(wet).connect(AC.destination)}noise(.03,.2,3000);
  if(!AC.wind){const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const w=AC.wind=AC.createBufferSource(),f=AC.createBiquadFilter(),a=AC.createGain();w.buffer=b;w.loop=true;f.frequency.value=220;a.gain.value=.06;w.connect(f).connect(a).connect(AC.destination);w.start()}if(state==='menu'||state==='over')newMatch();else if(state==='between')newRound();else state='play';menu.style.display='none';keys={};go.blur();lock()};
 function pause(){if(state!=='play')return;state='pause';firing=false;msg.textContent='Paused.';go.textContent='Resume';menu.style.display='flex'}
