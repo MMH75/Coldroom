@@ -35,23 +35,29 @@ fieldset select{appearance:none;-webkit-appearance:none;color-scheme:dark;min-wi
 fieldset select:hover{border-color:#d99a3d}fieldset select:focus-visible{outline:0;border-color:#d99a3d;box-shadow:0 0 0 3px #d99a3d55}
 fieldset option{background:#172025;color:#f2f4f1}
 @supports (appearance:base-select){fieldset select,fieldset select::picker(select){appearance:base-select}fieldset select{background:linear-gradient(#27343b,#172025);padding:9px 14px}fieldset select::picker(select){background:#172025;border:1px solid #d99a3d66;border-radius:8px;padding:4px;box-shadow:0 8px 24px #000a}fieldset option{padding:7px 10px;border-radius:5px}fieldset option:hover,fieldset option:checked{background:#d99a3d;color:#14232d}}
+#menu{flex-direction:row;flex-wrap:wrap;align-items:center;align-content:safe center;justify-content:safe center;gap:3vh 5vw;padding:40px 4vw 20px;background:linear-gradient(90deg,#10171bf2,#10171bc4)}
+#menu .col{display:flex;flex-direction:column;gap:min(12px,1.5vh);width:min(440px,100%)}
+#menu h1{font-size:clamp(34px,min(5.5vw,10vh),76px)}#menu p{font-size:13px;line-height:1.45}
+#menu fieldset{max-width:none;gap:6px}#menu fieldset select{padding-top:6px;padding-bottom:6px}
+#menu #go{align-self:stretch}
 </style>
 </head>
 <body>
 <div id="wrap">
 <canvas id="c"></canvas><div id="scope"></div><canvas id="h" width="1280" height="720"></canvas>
 <div id="menu">
-<h1>Coldroom</h1>
+<div class="col"><h1>Coldroom</h1>
 <p id="msg">Raiders have rigged a depot. Each round, take out all of them or defuse the device before it blows. First to 5 rounds wins.</p>
 <p>WASD to move, mouse to look and aim (headshots do double damage), click to shoot, R to reload. A red-packed raider carries the bomb. If it gets planted, hold E beside it to defuse. Press B in the first 15 seconds of a round to open the buy menu. Keys 1 to 7 switch between guns you own. Esc pauses.</p>
-<fieldset><legend>Controls</legend><label>Mouse sensitivity <input id="sens" type="range" min="0.2" max="3" step="0.1" value="1" style="vertical-align:middle;accent-color:#ffb02e"> <output id="sv">1.0</output></label><label>Graphics quality <select id="qual"><option value="-1">Ultra low</option><option value="0">Low</option><option value="1" selected>Medium</option><option value="2">High</option></select></label></fieldset><fieldset><legend>Match</legend>
-<label>Map <select id="map"><option value="0">Depot</option><option value="1">Dunes</option></select></label>
-<label>Number of teammates <select id="mates"><option>0<option>1<option>2<option>3<option selected>4<option>5<option>6<option>7<option>8<option>9</select></label>
-<label>Difficulty <select id="diff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select></label>
-<label>Number of bots <select id="num"><option>1<option>2<option>3<option>4<option selected>5<option>6<option>7<option>8<option>9<option>10</select></label></fieldset>
+
 <p>Space jumps, C crouches, Shift walks quietly, F displays your gun, V knifes, G throws a grenade.</p>
 <button id="dev">Developer mode</button>
-<button id="go">Start match</button>
+<button id="go">Start match</button></div>
+<div class="col"><fieldset><legend>Controls</legend><label>Mouse sensitivity <input id="sens" type="range" min="0.2" max="3" step="0.1" value="1" style="vertical-align:middle;accent-color:#ffb02e"> <output id="sv">1.0</output></label><label>Graphics quality <select id="qual"><option value="-1">Ultra low</option><option value="0">Low</option><option value="1" selected>Medium</option><option value="2">High</option></select></label></fieldset><fieldset><legend>Match</legend>
+<label>Map <select id="map"><option value="0">Depot</option><option value="1">Dunes</option></select></label>
+<label>Number of teammates <select id="mates"><option>0<option>1<option>2<option>3<option selected>4<option>5<option>6<option>7<option>8<option>9<option>10<option>11<option>12<option>13<option>14<option>15<option>16<option>17<option>18<option>19<option>20</select></label>
+<label>Difficulty <select id="diff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option></select></label>
+<label>Number of bots <select id="num"><option>1<option>2<option>3<option>4<option selected>5<option>6<option>7<option>8<option>9<option>10<option>11<option>12<option>13<option>14<option>15<option>16<option>17<option>18<option>19<option>20</select></label></fieldset></div>
 </div>
 </div>
 <div id="shop" hidden><h2>Buy menu</h2><p id="bal"></p><div id="items"></div><button id="done">Back to the round (B)</button></div>
@@ -95,14 +101,18 @@ function newRound(){
  const mx=MAP[0].length-p.x,my=MAP.length-p.y,far=c=>Math.hypot(c[0]+.5-mx,c[1]+.5-my);
  bots=[...open].sort((a,b)=>far(a)-far(b)).slice(0,count).map(([x,y])=>({x:x+.5,y:y+.5,hp:100,see:0,route:null,last:null,plant:0}));
  const carrier=bots[Math.random()*bots.length|0];carrier.target=Math.random()*2|0;carrier.squad=true;
- bots.filter(b=>b!==carrier).sort(()=>Math.random()-.5).slice(0,bots.length<4?0:bots.length<7?1:2).forEach(b=>b.squad=true);
+ bots.filter(b=>b!==carrier).sort(()=>Math.random()-.5).slice(0,0).forEach(b=>b.squad=true);
  bomb={x:carrier.x,y:carrier.y,state:'carried',target:carrier.target,carrier,site:''};roam={all:open};spec={mode:0,i:0};
- const home=c=>Math.hypot(c[0]+.5-p.x,c[1]+.5-p.y);allies=[...open].sort((a,b)=>home(a)-home(b)).slice(1,mates+1).map(([x,y])=>({x:x+.5,y:y+.5,hp:100,see:0,route:null,ally:true,checked:0,face:0}));for(const b of bots)if(!b.squad){const d=distances(b.x|0,b.y|0),list=open.filter(c=>d[c]>=3&&d[c]<=10);b.goal=list[Math.random()*list.length|0]}
+ const home=c=>Math.hypot(c[0]+.5-p.x,c[1]+.5-p.y);allies=[...open].sort((a,b)=>home(a)-home(b)).slice(1,mates+1).map(([x,y])=>({x:x+.5,y:y+.5,hp:100,see:0,route:null,ally:true,checked:0,face:0}));
+ const picked=[];for(const o of[...bots,...allies]){o.jx=Math.random()*.4-.2;o.jy=Math.random()*.4-.2;if(o===carrier)continue;
+  const c=open.filter(c=>Math.hypot(c[0]+.5-o.x,c[1]+.5-o.y)>Math.min(MAP[0].length,MAP.length)*.5),apart=a=>Math.min(99,...picked.map(q=>Math.hypot(a[0]-q[0],a[1]-q[1])));
+  let best,bd=-1;for(let k=0;k<20;k++){const a=c[Math.random()*c.length|0],d=apart(a)+Math.random()*3;if(d>bd){bd=d;best=a}}
+  picked.push(best);o.leave=best;o.key=String(best);o.route=scatterRoute(o,best);o.rest=Math.random()*2}for(const b of bots)if(!b.squad){const d=distances(b.x|0,b.y|0),list=open.filter(c=>d[c]>=3&&d[c]<=10);b.goal=list[Math.random()*list.length|0]}
  rec=ry=bloom=shots=equip=jump=vj=beep=0;nade=null;noise(.07,.25,3000,0,'highpass');noise(.1,.2,1200,.12);t=300;ammo=W.map(w=>w.mag);cool=reload=defuse=hitT=headT=flash=hurt=0;
  note='Stop the raiders planting the bomb';state='play';
 }
 function end(win,why){
- if(dev){const o=p;newRound();Object.assign(p,{x:o.x,y:o.y,a:o.a,pitch:o.pitch,fly:o.fly});note=why+' New round.';return}
+ if(dev){const o=p,view0=spec;newRound();spec=view0;Object.assign(p,{x:o.x,y:o.y,a:o.a,pitch:o.pitch,fly:o.fly,spec:true});note=why+' New round.';return}
  win?wins++:losses++;money=Math.min(16000,money+(win?3000:1600));
  if(p.hp<=0){owned=[1,0,0,0,0,0,0];wi=0;p.armor=0}
  const over=wins>=5||losses>=5;state=over?'over':'between';
@@ -151,7 +161,7 @@ function renderShop(){
  W.forEach((w,i)=>add(w.n,`Damage ${w.dmg}${w.pel?' x '+w.pel:''}, ${w.mag} rounds`,w.cost,owned[i]?(wi===i?'Equipped':'Owned, click to equip'):'',i,owned[i]||money>=w.cost));
  add('Armour','Halves damage while it lasts',650,p.armor>=100?'Full':'','armor',p.armor<100&&money>=650);
  add('Grenade','Press G to throw',300,nades?'Carried':'','nade',!nades&&money>=300)}
-function openShop(){if(p.hp<=0)return;if(t<=285){note='Buy time is over';return}state='buy';firing=false;keys={};shop.hidden=false;renderShop();document.exitPointerLock?.()}
+function openShop(){if(dev||p.hp<=0)return;if(t<=285){note='Buy time is over';return}state='buy';firing=false;keys={};shop.hidden=false;renderShop();document.exitPointerLock?.()}
 function closeShop(){shop.hidden=true;state='play';lock()}
 document.getElementById('done').onclick=closeShop;
 function update(dt){
@@ -169,44 +179,67 @@ function update(dt){
  if(firing)shoot();
  if(bomb.state==='carried'&&bomb.carrier.hp<=0){bomb.state='dropped';bomb.carrier=null;note='The bomb has been dropped'}
  for(const b of bots){if(b.hp<=0)continue;
-  const tg=target(b,[...(!dev&&p.hp>0?[p]:[]),...allies]);
-  if(tg){b.route=null;b.plant=0;b.last=[tg.x|0,tg.y|0];fight(b,tg,dt);continue}
+  let tg=target(b,[...(!dev&&p.hp>0?[p]:[]),...allies],dt);if(tg&&bomb.carrier===b&&Math.hypot(tg.x-b.x,tg.y-b.y)>8)tg=null;
+  if(tg){b.plant=0;b.last=[tg.x|0,tg.y|0];fight(b,tg,dt);continue}
   b.see=0;
   if(bomb.state==='dropped'&&Math.hypot(bomb.x-b.x,bomb.y-b.y)<9&&clear(b,bomb)){
    if(walk(b,[bomb.x|0,bomb.y|0],dt)){bomb.state='carried';bomb.carrier=b;const x=b.x|0,y=b.y|0,near=distances(x,y),far=([u,v])=>near[[u|0,v|0]];b.target=far(SITES[mapi][0])<=far(SITES[mapi][1])?0:1;bomb.target=b.target;b.squad=true;b.last=null;note='A raider picked up the bomb'}}
-  else if(b.last){if(walk(b,b.last,dt))b.last=null}
-  else if(bomb.carrier===b){const[u,v]=SITES[mapi][b.target];if(walk(b,[u|0,v|0],dt)&&(b.plant+=dt)>=3){bomb.state='planted';bomb.carrier=null;bomb.x=b.x;bomb.y=b.y;bomb.site='AB'[b.target];t=40;note='The Bomb has been planted';for(const o of bots)o.goal=null;noise(.1,.3,3000,0,'highpass')}}
-  else{if(!b.goal||walk(b,b.goal,dt)){let list=roam.all;if(b.squad){const[u,v]=bomb.state==='carried'?SITES[mapi][bomb.target]:[bomb.x,bomb.y],d=distances(u|0,v|0);list=list.filter(c=>d[c]<=3)}b.goal=list[Math.random()*list.length|0]}}
+  else if(bomb.carrier===b){const[u,v]=SITES[mapi][b.target];const there=(b.x|0)===(u|0)&&(b.y|0)===(v|0);if(!there){b.plant=0;walk(b,[u|0,v|0],dt)}else if((b.plant+=dt)>=3){bomb.state='planted';bomb.carrier=null;bomb.x=b.x;bomb.y=b.y;bomb.site='AB'[b.target];t=40;note='The Bomb has been planted';for(const o of bots)o.goal=null;noise(.1,.3,3000,0,'highpass')}}
+  
+  else if(b.leave){if(b.rest>0)b.rest-=dt;else if(walk(b,b.leave,dt))b.leave=null}
+  else wander(b,dt)
  }
- allyAI(dt);if(state!=='play')return;
+ allyAI(dt);if(state!=='play')return;separate(dt);
  const c0=bomb.carrier;if(c0){bomb.x=c0.x;bomb.y=c0.y}
- const near=bomb.state==='planted'&&Math.hypot(p.x-bomb.x,p.y-bomb.y)<.9;
+ const near=!dev&&p.hp>0&&bomb.state==='planted'&&Math.hypot(p.x-bomb.x,p.y-bomb.y)<.9;
  defuse=near&&keys.KeyE?defuse+dt:0;
  if(p.hp<=0&&!allies.some(a=>a.hp>0))end(false,'Your team was taken down.');
  else if(defuse>=4)end(true,'Bomb defused.');
  else if(bomb.state!=='planted'&&bots.every(b=>b.hp<=0))end(true,'All raiders are out.');
  else if(t<=0)bomb.state==='planted'?end(false,'The bomb went off.'):end(true,'The raiders ran out of time.');
 }
-function target(b,list){let best,bd=9;for(const o of list){if(o.hp<=0)continue;const d=Math.hypot(o.x-b.x,o.y-b.y);if(d<bd&&clear(b,o)){bd=d;best=o}}return best}
-function fight(b,o,dt){const d=Math.hypot(o.x-b.x,o.y-b.y);b.see+=dt;b.tx=o.x;b.ty=o.y;
+function target(b,list,dt){b.look=(b.look||0)-dt;if(b.look>0){const o=b.tg;return o&&o.hp>0&&list.includes(o)?o:undefined}b.look=.1+Math.random()*.05;
+ const gap=o=>Math.hypot(o.x-b.x,o.y-b.y);return b.tg=list.filter(o=>o.hp>0).sort((a,c)=>gap(a)-gap(c)).find(o=>clear(b,o))}
+function room(x,y,h,max){let d=.25;for(;d<=max;d+=.25){const u=x+Math.cos(h)*d,v=y+Math.sin(h)*d;if(wall(u-.2,v-.2)||wall(u+.2,v-.2)||wall(u-.2,v+.2)||wall(u+.2,v+.2))break}return d-.25}
+function wander(b,dt){if(b.rest>0){b.rest-=dt;return}if(b.wt<=dt&&b.wt>0&&Math.random()<.35){b.rest=.5+Math.random()*2.5;b.wt=0;return}if(!((b.wt-=dt)>0)||room(b.x,b.y,b.heading,.5)<.25){let best=0,bd=-1;for(let k=0;k<16;k++){const h=Math.random()*6.283,d=room(b.x,b.y,h,2);if(d>bd){bd=d;best=h}if(d>=1)break}b.heading=best;b.wt=.4+Math.random()*1.8}
+ const ox=b.x,oy=b.y,step=MOVE.max*dt;move(b,Math.cos(b.heading)*step,Math.sin(b.heading)*step);if(Math.hypot(b.x-ox,b.y-oy)<step*.5)b.wt=0}
+function fight(b,o,dt){const d=Math.hypot(o.x-b.x,o.y-b.y);if(d>8){b.see=0;walk(b,[o.x|0,o.y|0],dt);return}b.see+=dt;b.tx=o.x;b.ty=o.y;
  if(b.see>D[0]){b.see=D[0]*.4;bang(1,.5/(1+Math.hypot(p.x-b.x,p.y-b.y)*.3));b.shot=.07;if(Math.random()<D[1]-d*.07){let n=(9+Math.random()*9)*D[2];
   if(o===p){if(p.armor>0){p.armor=Math.max(0,p.armor-n);n*=.5}hurt=.25}else o.flinch=1;o.hp-=n}}}
 let known=false;
 function allyAI(dt){if(bomb.state!=='planted')known=false;
- const live=allies.filter(a=>a.hp>0),gap=a=>Math.hypot(a.x-bomb.x,a.y-bomb.y),defuser=p.hp<=0&&known?[...live].sort((a,b)=>gap(a)-gap(b))[0]:null;
- for(const a of live){const tg=target(a,bots);if(tg){a.route=null;a.defuse=0;fight(a,tg,dt);continue}
+ const live=allies.filter(a=>a.hp>0),gap=a=>Math.hypot(a.x-bomb.x,a.y-bomb.y),defuser=(dev||p.hp<=0)&&known?[...live].sort((a,b)=>gap(a)-gap(b))[0]:null;
+ for(const a of live){let tg=target(a,bots,dt);if(tg&&bomb.state==='planted'&&Math.hypot(tg.x-a.x,tg.y-a.y)>8)tg=null;if(tg){a.defuse=0;fight(a,tg,dt);continue}
   a.see=0;
   if(bomb.state==='planted'){if(gap(a)<6&&clear(a,bomb))known=true;
    const cell=[bomb.x|0,bomb.y|0];
-   if(a===defuser){if(walk(a,cell,dt)){a.defuse=(a.defuse||0)+dt;if(a.defuse>=4){end(true,'Your teammate defused the bomb.');return}}}
+   if(a===defuser){if(gap(a)>=.9)walk(a,cell,dt);else{a.defuse=(a.defuse||0)+dt;if(a.defuse>=4){end(true,'Your teammate defused the bomb.');return}}}
    else if(known){if(!(gap(a)<2&&clear(a,bomb)))walk(a,cell,dt)}
-   else{const d=distances(a.x|0,a.y|0),far=([u,v])=>d[[u|0,v|0]];if(a.first===undefined)a.first=far(SITES[mapi][0])<=far(SITES[mapi][1])?0:1;
+   else{if(a.first===undefined){const d=distances(a.x|0,a.y|0),far=([u,v])=>d[[u|0,v|0]];a.first=far(SITES[mapi][0])<=far(SITES[mapi][1])?0:1}
     const[u,v]=SITES[mapi][(a.first+a.checked)%2];if(walk(a,[u|0,v|0],dt))a.checked++}}
-  else if(!a.goal||walk(a,a.goal,dt))a.goal=roam.all[Math.random()*roam.all.length|0]}}
-function walk(b,cell,dt){const key=String(cell);if(!b.route||b.key!==key){b.key=key;b.route=route(b,cell)}
+  else if(a.leave){if(a.rest>0)a.rest-=dt;else if(walk(a,a.leave,dt))a.leave=null}else wander(a,dt)}}
+const BODY=.52;
+function separate(dt){const all=[...bots,...allies].filter(o=>o.hp>0);for(const o of all)o.cd-=dt;
+ if(p.hp>0&&!dev)all.push(p);const solid=o=>o===p||o===bomb.carrier||o.defuse>0;
+ for(let n=0;n<2;n++)for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){let a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=BODY)continue;
+  if(d<.001){const h=Math.random()*6.283;dx=Math.cos(h);dy=Math.sin(h);d=0}else{dx/=d;dy/=d}
+  if(solid(b)&&!solid(a)){[a,b]=[b,a];dx=-dx;dy=-dy}
+  if(!solid(a))move(a,-dx*(BODY-d)/2,-dy*(BODY-d)/2);
+  let left=BODY-Math.hypot(b.x-a.x,b.y-a.y);if(left>0&&b!==p)move(b,dx*left,dy*left);
+  left=BODY-Math.hypot(b.x-a.x,b.y-a.y);if(left>.01&&a!==p)move(a,-dx*left,-dy*left);
+  for(const o of[a,b])if(o!==p&&!(o.cd>0)){o.cd=.6;o.wt=0}}}
+function scatterRoute(b,to){const cost={},from={},heap=[[0,to[0],to[1]]],sx=b.x|0,sy=b.y|0;cost[to]=0;
+ const push=n=>{let i=heap.push(n)-1;while(i){const u=(i-1)>>1;if(heap[u][0]<=n[0])break;heap[i]=heap[u];i=u}heap[i]=n};
+ const pop=()=>{const top=heap[0],n=heap.pop();if(heap.length){let i=0;for(;;){let c=2*i+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=n[0])break;heap[i]=heap[c];i=c}heap[i]=n}return top};
+ while(heap.length){const[d,x,y]=pop();if(x===sx&&y===sy)break;if(d>cost[[x,y]])continue;
+  for(const[u,v]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){if(wall(u,v))continue;const nd=d+1+Math.random()*5;if(!(cost[[u,v]]<=nd)){cost[[u,v]]=nd;from[[u,v]]=[x,y];push([nd,u,v])}}}
+ const r=[];for(let c=[sx,sy];c;c=from[c])r.push(c);return r}
+function walk(b,cell,dt){if((b.st=(b.st||0)+dt)>.7){if(b.sp&&Math.hypot(b.x-b.sp[0],b.y-b.sp[1])<.6){b.detour=bomb.carrier===b?0:.8;b.route=null;b.wt=0}b.sp=[b.x,b.y];b.st=0}
+ if(b.detour>0){b.detour-=dt;wander(b,dt);return false}
+ const key=String(cell);if(!b.route||b.key!==key){b.key=key;b.route=route(b,cell);const n=b.route[1];if(n&&Math.hypot(n[0]+.5-b.x,n[1]+.5-b.y)<1)b.route.shift()}
  const c=b.route[0];if(!c){b.route=null;return true}
- const dx=c[0]+.5-b.x,dy=c[1]+.5-b.y,m=Math.hypot(dx,dy),step=Math.min(m,MOVE.max*dt);
- if(m<.08)b.route.shift();else{const ox=b.x,oy=b.y;move(b,dx/m*step,dy/m*step);if(b.x===ox&&b.y===oy)b.route=null}
+ const dx=c[0]+.5+(b.jx||0)-b.x,dy=c[1]+.5+(b.jy||0)-b.y,m=Math.hypot(dx,dy),step=Math.min(m,MOVE.max*dt);
+ if(m<(b.route.length>1?.3:.08))b.route.shift();else{const ox=b.x,oy=b.y;move(b,dx/m*step,dy/m*step);if(b.x===ox&&b.y===oy)b.route=null}
  return false}
 const view=new THREE.WebGLRenderer({canvas:c,antialias:true});view.shadowMap.enabled=true;view.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#8fb4c4');scene.fog=new THREE.Fog('#8fb4c4',4,17);
@@ -398,7 +431,7 @@ function draw(){
  P(8,322,170,30);X('✚ '+Math.max(0,Math.ceil(p.hp)),18,343,18,p.hp<30?'#ff7a6e':'#e6e9e6');X('⛨ '+Math.ceil(p.armor),102,343,18);
  P(470,310,162,42);X(W[wi].n+(nades?'  + grenade':''),622,324,11,'#d99a3d','right');X(reload>0?'Reloading':ammo[wi]+' / '+W[wi].mag,622,345,18,'#e6e9e6','right');
  X(p.spec?`Spectating: ${spec.mode===0?'first person':spec.mode===1?'third person':'free camera'}${spec.mode<2&&p.watch?(p.watch.ally?' (teammate)':' (raider)'):''}. V: camera, click: next player, WASD/Space/C: fly`:dev?'Developer mode: WASD fly, Space up, C down. '+note:t>285?'Press B to open the buy menu':note,320,66,12,'#ffd28a','center');
- if(bomb.state==='planted'&&Math.hypot(p.x-bomb.x,p.y-bomb.y)<.9){X('Hold E to defuse',320,225,13,'#e6e9e6','center');P(260,232,120,6);g.fillStyle='#6fd3ff';g.fillRect(260,232,defuse*30,6)}
+ if(!dev&&p.hp>0&&bomb.state==='planted'&&Math.hypot(p.x-bomb.x,p.y-bomb.y)<.9){X('Hold E to defuse',320,225,13,'#e6e9e6','center');P(260,232,120,6);g.fillStyle='#6fd3ff';g.fillRect(260,232,defuse*30,6)}
 }
 let acc=0,fps=60;
 const tel=document.createElement('pre');tel.style.cssText='position:fixed;right:8px;top:8px;margin:0;padding:8px;background:#000b;color:#8f8;font:12px monospace;pointer-events:none;display:none;z-index:9';document.body.append(tel);
@@ -417,7 +450,7 @@ document.getElementById('em').onclick=()=>{E.hidden=true;state='menu';menu.class
 const devBtn=document.getElementById('dev');
 devBtn.onclick=()=>{devBtn.blur();
  if(dev){dev=false;state='menu';menu.querySelector('h1').textContent='Coldroom';msg.textContent='Developer mode closed.';go.textContent='Start match';devBtn.textContent='Developer mode';return}
- state='menu';go.onclick();dev=true;p.fly=4;p.pitch=-.7;devBtn.textContent='Exit developer mode'};
+ state='menu';go.onclick();dev=true;p.spec=true;spec.mode=2;p.fly=4;p.pitch=-.7;devBtn.textContent='Exit developer mode'};
 go.onclick=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!AC.out){const out=AC.out=AC.createDynamicsCompressor(),rv=AC.createConvolver(),wet=AC.createGain(),n=AC.sampleRate*.7|0,ir=AC.createBuffer(1,n,AC.sampleRate),x=ir.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**4;rv.buffer=ir;wet.gain.value=.12;out.connect(AC.destination);out.connect(rv).connect(wet).connect(AC.destination)}noise(.03,.2,3000);
  if(!AC.wind){const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const w=AC.wind=AC.createBufferSource(),f=AC.createBiquadFilter(),a=AC.createGain();w.buffer=b;w.loop=true;f.frequency.value=220;a.gain.value=.06;w.connect(f).connect(a).connect(AC.destination);w.start()}if(state==='menu'||state==='over')newMatch();else if(state==='between')newRound();else state='play';menu.style.display='none';keys={};go.blur();lock()};
 function pause(){if(state!=='play')return;state='pause';firing=false;msg.textContent='Paused.';go.textContent='Resume';menu.style.display='flex'}
